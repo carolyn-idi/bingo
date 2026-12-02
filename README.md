@@ -1,42 +1,51 @@
 # Multiplayer Bingo
 
-A real-time multiplayer Bingo game that recreates playing in person. Players watch the calls, manually mark their cards, and decide when to shout—or click—**Bingo!**
+A multiplayer Bingo game powered by a custom real-time engine. The project explores synchronized events, ordered player actions, reliable reconnection, and deterministic recovery under simulated network failures.
 
-## Teck Stack
- * Rails backend
- * postgresql
- * React/Typescript front end
+## Gameplay
 
+- A designated host creates a room and configures the game.
+- Players receive unique cards and manually mark or unmark squares as numbers are called.
+- Players press **Bingo!** when they believe they have a winning pattern.
+- Claims are ordered by the server’s event log, cards lock during verification, and the server determines the results.
+- A leaderboard records wins, while a metadata dashboard displays game events and timing information.
+- Guest and account-based participation are supported.
 
-## How to Play
+## Real-Time Engine
 
-1. Create a game and receive a numerical join code.
-2. The host sets the player limit, difficulty, and winning pattern.
-3. Players join using the code, choose a visual theme, and receive unique cards.
-4. The host starts the game, closing entry and triggering a shared 10-second countdown.
-5. Three seconds after the countdown finishes, the first number appears. Calls continue automatically, allowing the host to play too.
-6. Players mark and unmark their cards and press **Bingo!** when they believe they have won.
-7. Calling pauses while claims are verified. A brief claim window allows near-simultaneous valid claims to share the win.
-8. Winners receive confetti, other players see a skull or red X, and the leaderboard updates. If no claim is valid, play resumes.
+- Custom WebSocket framing over raw sockets, without real-time libraries.
+- One sequenced, append-only event log per room.
+- Calls scheduled for a future server time, with client clock-offset estimation to coordinate display.
+- Reconnection from each client’s last received sequence number.
+- Server-side claim verification and consistent winner ordering.
+- Crash recovery and deterministic event replay.
 
-## Features
+## Testing and Verification
 
-- One host per game, with server-enforced controls.
-- Guest participation without account registration.
-- Unique cards that remain fixed throughout each round.
-- Predefined visual themes for kids and adults.
-- Difficulty settings: calls every **5, 3, or 2 seconds**.
-- Manual marking without automatic winning hints.
-- Server-side verification against assigned cards and called numbers.
-- Saved game state for refreshes and reconnections.
-- A room leaderboard tracking wins across rounds.
+A virtual-time chaos simulator exercises the room logic with seeded delays, connection loss, reconnects, and crashes. An invariant checker verifies consistent winner ordering, no lost accepted claims, and reproducible replay.
 
-## Game Records and Analytics
+### Success Targets
 
-Record called numbers, player counts, marking activity, Bingo claims, verification results, and connection events.
+- **10,000 virtual clients:** 200 rooms with 50 players each pass verification across multiple seeds.
+- **500 real socket clients:** calls display within 50 milliseconds of one another on a LAN.
+- **Crash recovery:** terminating the server mid-game preserves committed events and restores a byte-identical recovered log.
+- **Reproducibility:** failing simulation seeds replay exactly.
 
-Measure the time between a number appearing in a player’s browser and their matching click. These statistics support post-game analysis; official results rely on server records.
+## Technology
 
-## Project Goals
+- **Python standard library:** networking engine, simulator, and checker.
+- **Raw sockets and selectors:** connection handling.
+- **Append-only files:** room event logs.
+- **SQLite:** accounts and leaderboard.
+- **Plain JavaScript, HTML, and CSS:** browser interface, with no frontend build step.
 
-Build a complete multiplayer experience with reliable synchronization, consistent winner determination, and recovery from interrupted connections. Automated tests will verify card uniqueness, host permissions, concurrent claims, and reproducible game results.
+Everything runs locally using fictional data, without external services. Side-by-side player cards provide a local multiplayer demonstration.
+
+## Development Milestones
+
+1. WebSocket framing and room event log.
+2. Clock synchronization and scheduled calls.
+3. Reconnection, resume, and ordered claim verification.
+4. Virtual-time simulator and invariant checker.
+5. Crash recovery and deterministic replay.
+6. Bingo interface, cards, leaderboard, and metadata dashboard.
